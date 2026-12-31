@@ -765,16 +765,16 @@ class KeywordEditor(GridEditor, Plugin):
             cell_editor.EndEdit(self.selection.topleft.row, self.selection.topleft.col, self)
             value = cell_editor.get_value()
             if value:
-                print(f"DEBUG: kweditor.py KeyworkEditor save calling AFTER cell_value_edited show_content_assist"
-                      f" {value=} ")
+                # print(f"DEBUG: kweditor.py KeyworkEditor save calling AFTER cell_value_edited show_content_assist"
+                #       f" {value=} ")
                 wx.CallAfter(self.cell_value_edited, self.selection.topleft.row,
                              self.selection.topleft.col, value)
                 wx.CallAfter(self.show_content_assist)
         # RideItemStepsChanged(item=self._controller).publish()
 
     def show_content_assist(self):
-        print(f"DEBUG: kweditor.py KeyworkEditor calling show_content_assist "
-              f"IsCellEditControlShown={self.IsCellEditControlShown()}")
+        # print(f"DEBUG: kweditor.py KeyworkEditor calling show_content_assist "
+        #       f"IsCellEditControlShown={self.IsCellEditControlShown()}")
         if self.IsCellEditControlShown():
             self.GetCellEditor(*self.selection.cell).show_content_assist(self.selection.cell)
 
@@ -858,7 +858,7 @@ class KeywordEditor(GridEditor, Plugin):
     def _call_direct_function(self, event: wx.KeyEvent, keycode: int):
         clean_prefix = event.ShiftDown()
         if keycode == wx.WXK_TAB:
-            print(f"DEBUG: kweditor.py KeywordEditor _call_direct_function PRESSED TAB key={keycode}")
+            # print(f"DEBUG: kweditor.py KeywordEditor _call_direct_function PRESSED TAB key={keycode}")
             if self.IsCellEditControlShown():
                 tc = self._get_cell_editor()
                 # accept value and continue editing
