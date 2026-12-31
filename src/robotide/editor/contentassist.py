@@ -123,7 +123,7 @@ class _ContentAssistTextCtrlBase(wx.TextCtrl):
             self.on_focus_lost(event)
         elif key_code == wx.WXK_TAB:
             # self.on_focus_lost(event, True)
-            # print(f"DEBUG: contentassist.pt on_key_down PRESS TAB")
+            current_pos = self.GetInsertionPoint()
             self.fill_suggestion()  # accept value and continue editing
             self._popup.hide()
             self.reset()
@@ -227,7 +227,6 @@ class _ContentAssistTextCtrlBase(wx.TextCtrl):
         return value[:from_] + open_symbol + value[from_:to_] + close_symbol + value[to_:]
 
     def execute_sharp_comment(self):
-        # DEBUG: Will only comment the left top cell for a multi cell select block!
         from_, to_ = self.GetSelection()
         add_text = '# '
         self.SetValue(self._add_text(self.Value, add_text, True, False, from_, to_))
@@ -274,7 +273,6 @@ class _ContentAssistTextCtrlBase(wx.TextCtrl):
         return value
 
     def on_focus_lost(self, event, set_value=True):
-        # print(f"DEBUG: contentassist.py ContentAssistTextCtrlBase on_focus_lost ENTER {event}")
         event.Skip()
         if not self._popup.is_shown():
             return
@@ -287,48 +285,58 @@ class _ContentAssistTextCtrlBase(wx.TextCtrl):
             self.Clear()
         self.hide()
 
-    def _get_popup_suggestion(self, in_value=None):
+    def _get_popup_suggestion(self, in_value=None, clean_prefix=False):
         initial_value = self.GetValue()
         if not in_value:
             popup_value = self._popup.get_value()
         else:
             popup_value = in_value
         if popup_value:
-            if popup_value.lower() in initial_value.lower():
-                initial_value = initial_value.replace(initial_value, '')
-            parts = initial_value.split()
-            # print(f"DEBUG: contentassist.py ContentAssistTextCtrlBase PARTS={parts[:]}\n ")
-            if parts:
-                for p in parts[::-1]:
-                    clean = p.strip('$@&%{[(}])\'\"').lower()
-                    # print(f"DEBUG: contentassist.py ContentAssistTextCtrlBase clean={clean}")
-                    if popup_value.strip('$@&%{[(}])\'\"').lower().startswith(clean):
-                        idx = initial_value.index(p)
-                        initial_value = initial_value[:idx]
-                        # print(f"DEBUG: contentassist.py ContentAssistTextCtrlBase INITIAL VALUE ={initial_value}")
+            if clean_prefix:
+                if '.' in popup_value:
+                    content = popup_value.split('.')
+                    popup_value = "".join(content[1:])
+            cur_pos = self.GetInsertionPoint() - 1
+            l = cur_pos
+            k = cur_pos
+            if cur_pos >= 0 and initial_value and initial_value[cur_pos] != ' ':
+                for k in range(cur_pos, -1, -1):
+                    if initial_value[k] == ' ':
                         break
+                for l in range(cur_pos, len(initial_value)):
+                    if initial_value[l] == ' ':
+                        break
+                ins_pos = k
+                con_pos = l
+                if ins_pos < con_pos < len(initial_value) - 1:
+                    remaining = ' ' + initial_value[con_pos:]
+                else:
+                    remaining = ''
+                if not (popup_value.startswith(initial_value[:ins_pos]) or
+                        popup_value.lower().startswith(initial_value[:ins_pos].lower())):
+                    value = initial_value[:ins_pos].strip() + ' ' + popup_value + ' ' + remaining.strip()
+                else:
+                    value = popup_value + ' ' + remaining.strip()
+            else:
+                value = popup_value
         else:
             popup_value = ''
-        if self.gherkin_prefix:
-            initial_value = initial_value.replace(self.gherkin_prefix, '')  # Should be left replace
-            value = self.gherkin_prefix + initial_value + popup_value  # or self.GetValue()
-        else:
-            value = initial_value + popup_value  # or self.GetValue()
-        # print(f"DEBUG: contentassist.py ContentAssistTextCtrlBase _get_popup_suggestion RETURN value={value}")
-        return value
+            value = initial_value
+        return value.strip()
 
     # DEBUG THIS IS BEING CALLED FROM kweditor and ContentAssistPopup
-    def fill_suggestion(self, value=None):
-        value = self._get_popup_suggestion(value)
-        # print(f"DEBUG: contentassist.py ContentAssistTextCtrlBase fill_suggestion writting value={value}")
+    def fill_suggestion(self, value=None, hide=False, clean_prefix=False):
+        value = self._get_popup_suggestion(value, clean_prefix=clean_prefix)
         if value:
             wrapper_view = self.GetParent().GetParent()
             if hasattr(wrapper_view, 'open_cell_editor'):
                 # in grid cell, need to make sure cell editor is open
                 wrapper_view.open_cell_editor()
+            cur_pos = self.GetInsertionPoint()
             self.SetValue(value)
-            self.SetInsertionPoint(len(value))
-        self.hide()
+            self.SetInsertionPoint(cur_pos)
+        if hide:
+            self.hide()
         # self.reset()
 
     def get_value(self):
@@ -354,17 +362,19 @@ class _ContentAssistTextCtrlBase(wx.TextCtrl):
         self._showing_content_assist = False
 
     def show_content_assist(self):
-        # print(f"DEBUG: contentassist.py show_content_assist ENTER "
-        #       f"self._showing_content_assist={self._showing_content_assist}")
         if self._showing_content_assist:
+            cur_pos = self.GetInsertionPoint()
+            value = self.GetValue()
+            self._populate_content_assist(value[:cur_pos])
             return
         if self._populate_content_assist():
             self._showing_content_assist = True
             self._show_content_assist()
 
-    def _populate_content_assist(self):
+    def _populate_content_assist(self, value=None):
         # DEBUG: Get partial content if not found in full
-        value = self.GetValue()
+        if not value:
+            value = self.GetValue()
         (self.gherkin_prefix, value) = self._remove_bdd_prefix(value)
         return self._popup.content_assist_for(value, row=self._row)
 
@@ -373,7 +383,6 @@ class _ContentAssistTextCtrlBase(wx.TextCtrl):
         if self.language.lower() not in ['en', 'english']:
             bdd_prefix = [f"{x.lower()} " for x in obtain_bdd_prefixes(self.language)]
         bdd_prefix += ['given ', 'when ', 'then ', 'and ', 'but ']
-        # print(f"DEBUG: contentassist.py ContentAssistTextCtrlBase _remove_bdd_prefix bdd_prefix={bdd_prefix}")
         for match in bdd_prefix:
             if name.lower().startswith(match):
                 return name[:len(match)], name[len(match):]
@@ -382,14 +391,10 @@ class _ContentAssistTextCtrlBase(wx.TextCtrl):
     def _show_content_assist(self):
         _, height = self.GetSize()
         x, y = self.ClientToScreen(wx.Point(0, 0))
-        # print(f"DEBUG: contentassist.py _show_content_assist COORDS  {x=}, {y=}, {height=}"
-        #       f" CALL self._popup.show()")
         self._popup.show(x, y, height)
 
     def content_assist_value(self):
         suggestion = self._popup.content_assist_value(self.Value)
-        # print(f"DEBUG: contentassist.py _ContentAssistTextCtrlBase content_assist_value "
-        #       f" self.gherkin_prefix={self.gherkin_prefix} suggestion={suggestion}")
         if suggestion is None:
             return suggestion
         else:
@@ -584,7 +589,6 @@ class ContentAssistPopup(object):
                                                           self.on_list_item_activated)
         self._suggestions = Suggestions(suggestion_source)
         self._choices = None
-        # print(f"DEBUG: contentassist.py ContentAssistPopup INIT suggestion_source={suggestion_source}")
 
     def reset(self):
         self._selection = -1
@@ -595,16 +599,18 @@ class ContentAssistPopup(object):
 
     def content_assist_for(self, value, row=None):
         self._choices = self._suggestions.get_for(value, row=row)
-        if not self._choices and ' ' in value:  # Find choices for last word
-            self._choices = self._suggestions.get_for(value.split()[-1], row=row)
-        # print(f"DEBUG: contentassist.py ContentAssistPopup content_assist_for  value={value} choices={self._choices}")
+        if not self._choices:  # and ' ' in value:  # Find choices for last word
+            values = value.split()
+            for val in values:
+                self._choices = self._suggestions.get_for(val, row=row)
         if not self._choices:
             self._list.ClearAll()
             if not isinstance(self._parent, GridEditor):
                 self._parent.hide()
             return False
         self._choices = list(set([c for c in self._choices if c is not None]))
-        # print(f"DEBUG: contentassist.py ContentAssistPopup content_assist_for CALL POPULATE Choices={self._choices}")
+        if not self._choices:  # It was showing an empty list
+            return False
         self._list.populate(sorted(self._choices))
         return True
 
@@ -615,8 +621,6 @@ class ContentAssistPopup(object):
     def content_assist_value(self, value):
         _ = value  # DEBUG: why we have this argument
         if self._selection > -1:
-            # print(f"DEBUG: contentassist.py ContentAssistPopup content_assist_value RETURN text of "
-            #     f"selection idx={self._selection} item={self._list.GetItem(self._selection)}")
             return self._list.GetItem(self._selection).GetText()
         return None
 

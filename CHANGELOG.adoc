@@ -6,7 +6,9 @@ All notable changes to this project will be documented in this file.
 The format is based on http://keepachangelog.com/en/1.0.0/[Keep a Changelog]
 and this project adheres to http://semver.org/spec/v2.0.0.html[Semantic Versioning].
 
-== https://github.com/robotframework/RIDE[Unreleased]
+// == https://github.com/robotframework/RIDE[Unreleased]
+
+== https://github.com/robotframework/RIDE/blob/master/doc/releasenotes/ride-2.2.5.rst[2.2.5] - 2026-12-31
 
 === Fixed
 - Fixed extra scrolling bars in Grid Editor.
@@ -18,6 +20,7 @@ and this project adheres to http://semver.org/spec/v2.0.0.html[Semantic Versioni
 - Fixed Tab spacing in Text Editor. When pressing tab the expected spaces were not written, causing failing steps.
 
 === Changed
+- Improved auto-completion in Grid Editor. Text is replaced if selection starts with existing. Pressing *Shift* when selecting from list with *Return* or *TAB*, removes the library name prefix. For example: ``SeleniumLibrary.Open Browser`` becomes ``Open Browser``.
 - Improved spaces detection in test suites reader.
 
 == https://github.com/robotframework/RIDE/blob/master/doc/releasenotes/ride-2.2.4.rst[2.2.4] - 2026-07-09
