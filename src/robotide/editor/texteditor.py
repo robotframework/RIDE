@@ -560,29 +560,27 @@ class TextEditorPlugin(Plugin, TreeAwarePluginMixin):
         # print(f"DEBUG: texteditor.py TextEditorPlugin on_tree_selection ENTER {message=} type={type(message.item)}")
         self._editor.store_position()
         # self.jump = True
-        if self.is_focused():
-            next_datafile_controller = message.item and message.item.datafile_controller
-            if self._editor.datafile_controller == message.item.datafile_controller == next_datafile_controller:
-                # print(f"DEBUG: OnTreeSelection Same FILE item type={type(message.item)}\n"
-                #      f"value of {self._save_flag=}")
-                self._editor.locate_tree_item(message.item)
-                self.jump = True
-                return
-            if self._editor.dirty and not self._apply_txt_changes_to_model(auto=False):
-                if self._editor.datafile_controller != next_datafile_controller:
-                    self.tree.select_controller_node(self._editor.datafile_controller)
-                self._editor.set_editor_caret_position()
-                return
-            if next_datafile_controller:
-                self.jump = True
-                self._open_data_for_controller(next_datafile_controller)
-                # print(f"DEBUG: OnTreeSelection OTHER FILE item type={type(message.item)}\n"
-                #       f"value of {self._save_flag=}")
-                wx.CallAfter(self._editor.locate_tree_item, message.item)
-            self._set_read_only(message)
+        next_datafile_controller = message.item and message.item.datafile_controller
+        if self._editor.datafile_controller == message.item.datafile_controller == next_datafile_controller:
+            position = self._editor.locate_tree_item(message.item)
+            self._editor.store_position()
+            if position:
+                wx.CallAfter(self._editor.source_editor.SetSelection, position[0], position[1])
+            self.jump = True
+            return
+        if self._editor.dirty and not self._apply_txt_changes_to_model(auto=False):
+            if self._editor.datafile_controller != next_datafile_controller:
+                self.tree.select_controller_node(self._editor.datafile_controller)
             self._editor.set_editor_caret_position()
-        else:
-            self._editor.GetFocus(None)
+            return
+        if next_datafile_controller:
+            self.jump = True
+            self._open_data_for_controller(next_datafile_controller)
+            # print(f"DEBUG: OnTreeSelection OTHER FILE item type={type(message.item)}\n"
+            #       f"value of {self._save_flag=}")
+            wx.CallAfter(self._editor.locate_tree_item, message.item)
+        self._set_read_only(message)
+        self._editor.set_editor_caret_position()
 
     def _set_read_only(self, message):
         if not isinstance(message, bool):
@@ -1293,7 +1291,7 @@ class SourceEditor(wx.Panel):
         name_to_locate = r'^'+item.name+r'.*$'
         position = self.source_editor.FindText(section_start, search_end, name_to_locate, STC_FIND_REGEXP)
         # print(f"DEBUG: TextEditor locate_tree_item name_to_locate={name_to_locate} position={position}\n"
-        #       f"curpos={self._position} {self.is_saving=}")
+        #       f"curpos={self._position}")
         if position[0] != -1:
             # DEBUG: Make colours configurable?
             self.source_editor.SetSelBackground(True, Colour('orange'))
@@ -1304,6 +1302,7 @@ class SourceEditor(wx.Panel):
             self.source_editor.SetCurrentPos(position[1])
             self.source_editor.SetAnchor(position[0])
             self.source_editor.SetSelection(position[0], position[1])
+            self.source_editor.SetCurrentPos(position[1])
             self.source_editor.SetFocusFromKbd()
             self.source_editor_parent.SetFocus()
             self.source_editor.Update()
@@ -1313,10 +1312,13 @@ class SourceEditor(wx.Panel):
             self.source_editor.LineScrollUp()
             self.source_editor.SetCurrentPos(1)
             self.source_editor.SetAnchor(0)
-            self.source_editor.SetSelection(0, self.source_editor.GetLineEndPosition(0))
+            position = (0, self.source_editor.GetLineEndPosition(0))
+            self.source_editor.SetSelection(position[0], position[1])
+            self.source_editor.SetCurrentPos(position[1])
             self.source_editor.SetFocusFromKbd()
             self.source_editor_parent.SetFocus()
             self.source_editor.Update()
+        return position[0], position[1]
 
     def words_cache(self, doc_size: int):
         if doc_size != self.doc_size:  # DEBUG The initial idea was to not update words list if no changes in doc
@@ -1515,6 +1517,7 @@ class SourceEditor(wx.Panel):
             self.source_editor.SetSelection(pos, pos)
         self.source_editor.NewLine()
         while tsize > 0:
+            # print(f"DEBUG: _add_auto_indent write_ident {tsize=}")
             self.write_ident()
             tsize -= 1
 
@@ -1598,7 +1601,6 @@ class SourceEditor(wx.Panel):
                 self.source_editor.DeleteRange(pos, self.tab_size)
 
     def indent_block(self):
-        # print(f"DEBUG: TextEditor SourceEdior ident_block focus={self.is_focused()}")
         start, end = self.source_editor.GetSelection()
         ini_line = self.source_editor.LineFromPosition(start)
         end_line = self.source_editor.LineFromPosition(end)
@@ -1800,10 +1802,9 @@ class SourceEditor(wx.Panel):
     def revert(self):
         self.reset()
         self.source_editor.Undo()
-        # self.source_editor.set_text(self._data.content)
+        self.source_editor.set_text(self._data.content)
 
     def on_editor_key(self, event):
-        # print(f"DEBUG: TextEditor on_editor_key event={event} focus={self.is_focused()}")
         if not self.is_focused():
             event.Skip()
             return
@@ -1857,6 +1858,7 @@ class SourceEditor(wx.Panel):
                 return
             selected = self.source_editor.GetSelection()
             if selected[0] == selected[1]:
+                # print("DEBUG: on_key_down TAB write_ident")
                 self.write_ident()
             else:
                 self.indent_block()
@@ -2925,7 +2927,8 @@ class RobotDataEditor(PythonSTC):
             self.BraceBadLight(brace_at_caret)
         else:
             self.BraceHighlight(brace_at_caret, brace_opposite)
-        self.stylizer.stylize()
+        if self.GetLength() > 1:   # Was calling stylize before loading document
+            self.stylizer.stylize()
 
     def _show_keyword_details(self, value, coords=None):
         """
@@ -2985,7 +2988,7 @@ class RobotDataEditor(PythonSTC):
         self.SetIndent(tab_size)                 # Proscribed indent size for wx
         self.SetIndentationGuides(tab_markers)   # Show indent guides
         self.SetBackSpaceUnIndents(True)  # Backspace unindents rather than delete 1 space
-        self.SetTabIndents(True)          # Tab key indents
+        # self.SetTabIndents(True)          # Tab key indents
         self.SetTabWidth(tab_size)               # Proscribed tab size for wx
         self.SetUseTabs(False)            # Use spaces rather than tabs, or TabTimmy will complain!
         # White space

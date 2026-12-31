@@ -150,10 +150,10 @@ RELEASE_NOTES = f"""
 
 <p><a class="reference external" href="https://github.com/robotframework/RIDE/">RIDE (Robot Framework IDE)</a>
  {VERSION} is a new release with some enhancements and bug fixes. The reference for valid arguments is
- <a class="reference external" href="https://robotframework.org/">Robot Framework</a> current version, 7.4.2. However, 
+ <a class="reference external" href="https://robotframework.org/">Robot Framework</a> current version, 7.5.1. However, 
  internal library code is originally based on version 3.1.2, but adapted for new versions.</p>
 <ul class="simple">
-<li>This version supports Python 3.9 up to 3.14.</li>
+<li>This version is the <b>last supporting Python 3.9</b>, and supports up to Python 3.14.</li>
 <li>There are some changes, or known issues:<ul>
 <!--
 <li>🐞 - When upgrading RIDE and activate Restart, some errors are visible about missing /language file, and behaviour
@@ -167,17 +167,25 @@ and changes.</li>
  even if used correctly in another local keyword.</li>
 <li>🐞 - RIDE <strong>DOES NOT KEEP</strong> Test Suites formatting or structure, causing differences in files when used
  on other IDE or Editors. The option to not reformat the file is not working.</li>
+<li>🐞 - The feature Auto-Save may cause a crash of RIDE in certain systems. This was experienced in AlmaLinux 9.6 with Gnome Unity, Python 3.13 and wxPython 4.2.3. The files are correctly saved, but RIDE closes. It is recommended to set the Auto-Save time as zero if this happens.</li>
 <li>🐞 - In Grid Editor, when showing settings, scrolling down with mouse or using down is not working. You can change
  to Text Editor and back to Grid Editor, to restore normal behavior.</li>
-<li>🐞 - In Files Explorer, when in floating window, the files tree is not always using all available space.
- Do a small resize of window to redraw.</li>
-<li>🐞 - The Test Suites Explorer, may be visible or hidden with F12, or toggled floating/docked, but content may
- disappear. You should try to make it reappear by toggling Files Explorer, F11, or by editing <b>settings.cfg</b>.</li>
 </ul>
 </li>
 </ul>
 <p><strong>New Features and Fixes Highlights</strong></p>
 <ul class="simple">
+<li>Improved auto-completion in Grid Editor. Text is replaced if selection starts with existing. Pressing <b>Shift</b>
+ when selecting from list with <b>Return</b> or <b>TAB</b>, removes the library name prefix. For example: 
+ <em>SeleniumLibrary.Open Browser</em> becomes <em>Open Browser</em>.</li>
+<li>Fixed extra scrolling bars in Grid Editor.</li>
+<li>Fixed broken directory selection dialog when opening Test Suite directory on first RIDE execution after install.</li>
+<li>Fixed disappering Project Explorer tree elements, after editing directory elements (i.e. variable or keyword).</li>
+<li>Fixed blank Project Explorer panel when docking. Long time existing issue.</li>
+<li>Fixed bad resizing of File Explorer content when opening Test Suites.</li>
+<li>Improved spaces detection in test suites reader.</li>
+<li>Fix selection of items (variables, test names, keywords) from Project Explorer and highlight at Text Editor.</li>
+<li>Fixed Tab spacing in Text Editor. When pressing tab the expected spaces were not written, causing failing steps.</li>
 <li>Changed Auto-Save to only save when user is not typing, and if code is in error show message in status bar.</li>
 <li>Applied STC_LEX colorization on Code Editor (external files editor).</li>
 </ul>
@@ -203,7 +211,7 @@ You should see <a class="reference external" href="https://forum.robotframework.
  Forum</a> if your problem is already known.</p>
 <p>To install the latest release with <a class="reference external" href="https://pypi.org/project/pip/">pip</a> installed, just run</p>
 <pre class="literal-block">
-pip install --upgrade robotframework-ride==2.2.4
+pip install --upgrade robotframework-ride==2.2.5
 </pre>
 <p>to install exactly the specified release, which is the same as using</p>
 <pre class="literal-block">
@@ -234,8 +242,11 @@ python -m robotide
 <pre class="literal-block">python -m robotide.postinstall -install</pre>
 <p>or</p>
 <pre class="literal-block">ride_postinstall.py -install</pre>
-<p>RIDE {VERSION} was released on 9/July/2026.</p>
+<p>RIDE {VERSION} was released on 31/December/2026.</p>
 <br/>
+<br/>
+<h3 align='center'>Happy New Year!</h3>
+
 <!-- 
 <h3>Celebrate the bank holiday, 1st December, Restoration of the Independence of Portugal (from Spain in 1640)!!</h3>
 <h3 align='center'>🇵🇹</h3>

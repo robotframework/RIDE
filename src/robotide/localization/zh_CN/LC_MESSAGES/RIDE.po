@@ -2935,4 +2935,4 @@ msgstr "好的"
 
 #: src/robotide/widgets/dialog.py:133
 msgid "Yes"
-msgstr "否"
+msgstr "是"
